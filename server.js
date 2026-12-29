@@ -66,6 +66,7 @@ function roomsSnapshot() {
       title: r.title,
       desc: r.desc,
       max: r.max,
+      realism: !!r.realism,
       count: r.clients.size,
       owner: r.owner,
       createdAt: r.createdAt,
@@ -271,7 +272,7 @@ wss.on('connection', (ws) => {
         ws.playerName = uniqueName(existing, wantName, ws);
         send(ws, {
           type: 'room', room: roomName, title: existing.title, desc: existing.desc,
-          max: existing.max, owner: existing.owner, createdAt: existing.createdAt,
+          max: existing.max, owner: existing.owner, createdAt: existing.createdAt, realism: !!existing.realism,
           members: membersOf(existing), memberList: memberListOf(existing),
           you: { id: ws.playerId, name: ws.playerName }
         });
@@ -293,6 +294,7 @@ wss.on('connection', (ws) => {
           title: cleanText(info.title, 32) || roomName,
           desc: cleanText(info.desc, 120),
           max,
+          realism: info.realism === true,
           owner: wantName,
           createdAt: Date.now(),
           clients: new Set(),
@@ -304,7 +306,7 @@ wss.on('connection', (ws) => {
       room.clients.add(ws);
       send(ws, {
         type: 'room', room: roomName, title: room.title, desc: room.desc,
-        max: room.max, owner: room.owner, createdAt: room.createdAt,
+        max: room.max, owner: room.owner, createdAt: room.createdAt, realism: !!room.realism,
         members: membersOf(room), memberList: memberListOf(room),
         you: { id: ws.playerId, name: ws.playerName }
       });
