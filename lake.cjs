@@ -8,7 +8,7 @@ const rooms = new Map(), tickets = new Map(), limits = new Map(), sessions = new
 const wss = new WebSocketServer({noServer:true,maxPayload:24576,perMessageDeflate:false});
 const token = (size=24)=>randomBytes(size).toString('hex');
 function client(req) {
-  return String(req.headers['x-forwarded-for']||req.socket.remoteAddress).split(',').pop().trim();
+  return String(req.headers['x-real-ip']||req.socket.remoteAddress).trim();
 }
 function allow(ip) {
   let b=limits.get(ip), now=Date.now();
@@ -33,14 +33,15 @@ function request(req,res){
   if(req.url===ROOT+'ticket'&&req.method==='POST'){
     if(tickets.size>=1500)return json(503,{});
     const ticket=token();
-    tickets.set(ticket,{ip,until:Date.now()+20000});
+    // Mobile networks can switch addresses between HTTPS and WebSocket.
+    tickets.set(ticket,{agent:req.headers['user-agent'],until:Date.now()+20000});
     return json(200,{ticket});
   }
   json(404,{});
 }
 function upgrade(req,socket,head){
   const ip=client(req), key=req.headers['sec-websocket-protocol'], ticket=tickets.get(key);
-  if(req.headers.origin!==ORIGIN||![ROOT+'play',ROOT+'lan'].includes(req.url)||!ticket||ticket.ip!==ip||
+  if(req.headers.origin!==ORIGIN||![ROOT+'play',ROOT+'lan'].includes(req.url)||!ticket||ticket.agent!==req.headers['user-agent']||
       ticket.until<Date.now()||wss.clients.size>=300||!allow(ip)){
     socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');return;
   }
